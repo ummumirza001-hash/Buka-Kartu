@@ -1,0 +1,475 @@
+<title>Buka Kartu Hijaiyah</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;700;800&family=Noto+Naskh+Arabic:wght@700&display=swap">
+<style>
+/* Layout: same sky world as Tangkap Huruf; HUD on top, a grid of flip cards sized to fill the remaining space. Single deliberate daytime look. */
+:root {
+  --sky-top: #6ec3f5;
+  --sky-bot: #d6f0ff;
+  --grass: #7ccf6a;
+  --grass-dark: #55ad4a;
+  --ink: #2b2a5a;
+  --ink-soft: #5a5a8a;
+  --card: #fffdf6;
+  --name-card: #e8f3ff;
+  --pink: #ff6b8b;
+  --pink-deep: #c94566;
+  --gold: #ffc23d;
+  --good: #23944c;
+  --bad: #d9473d;
+  --f-display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --f-body: "Nunito", system-ui, sans-serif;
+  --f-arab: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { background: var(--sky-bot); color: var(--ink); font-family: var(--f-body); overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+#app { position: relative; height: 100%; overflow: hidden; }
+
+/* ---------- Scenery ---------- */
+.scene { position: absolute; inset: 0; background: linear-gradient(var(--sky-top), var(--sky-bot) 75%); overflow: hidden; }
+.cloud { position: absolute; width: 140px; height: 44px; background: #fff; border-radius: 40px; opacity: .9; animation: drift 70s linear infinite; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+.cloud::before { width: 64px; height: 64px; left: 22px; top: -30px; }
+.cloud::after { width: 48px; height: 48px; left: 70px; top: -20px; }
+.cloud.c1 { top: 14%; left: -10%; }
+.cloud.c2 { top: 40%; left: 40%; transform: scale(.7); animation-duration: 90s; animation-delay: -30s; }
+.cloud.c3 { top: 8%; left: 70%; transform: scale(.85); animation-duration: 80s; animation-delay: -50s; }
+@keyframes drift { from { translate: -20vw 0; } to { translate: 120vw 0; } }
+.hills { position: absolute; left: -5%; right: -5%; bottom: -40px; height: 130px; background: var(--grass); border-radius: 50% 50% 0 0 / 80px 80px 0 0; }
+.hills::before { content: ""; position: absolute; left: 45%; right: -10%; bottom: 40px; height: 120px; background: var(--grass-dark); border-radius: 50% 50% 0 0 / 70px 70px 0 0; z-index: -1; }
+.mosque { position: absolute; right: 6%; bottom: 72px; width: 170px; color: #fff; opacity: .7; }
+
+/* ---------- Start / end screens ---------- */
+.screen { position: absolute; inset: 0; z-index: 5; overflow-y: auto; display: grid; place-items: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px; }
+.panel { width: min(640px, 100%); background: var(--card); border-radius: 28px; padding: 26px clamp(18px, 4vw, 36px) 28px;
+  box-shadow: 0 10px 0 rgba(43, 42, 90, .12), 0 20px 50px rgba(43, 42, 90, .18); display: grid; gap: 18px; text-align: center; }
+.logo-top { width: 96px; height: 96px; justify-self: center; border-radius: 20px; box-shadow: 0 4px 0 rgba(43, 42, 90, .14); }
+.title { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.2rem, 7vw, 3.4rem); line-height: 1; margin: 0; text-wrap: balance; }
+.title em { font-style: normal; color: var(--pink); }
+.title .ar { display: block; font-family: var(--f-arab); font-size: .5em; color: var(--ink-soft); margin-top: 8px; }
+.lead { margin: 0; font-size: 1.05rem; color: var(--ink-soft); font-weight: 700; text-wrap: balance; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+legend { font-family: var(--f-display); font-weight: 800; font-size: 1.05rem; padding: 0; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip { position: relative; }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip > span { display: grid; gap: 2px; padding: 10px 16px; border-radius: 16px; background: #eef4ff; border: 3px solid transparent; font-weight: 800; min-width: 96px; transition: transform .12s; }
+.chip > span small { font-size: .78rem; font-weight: 700; color: var(--ink-soft); }
+.chip > span small.ar { font-family: var(--f-arab); font-size: .95rem; direction: rtl; }
+.chip input:checked + span { background: #fff0c2; border-color: var(--gold); transform: translateY(-2px); }
+.chip:hover > span { transform: translateY(-2px); }
+.btn { border: 0; border-radius: 999px; padding: 14px 34px; font-family: var(--f-display); font-weight: 800; font-size: 1.35rem; background: var(--pink); color: #fff; box-shadow: 0 6px 0 var(--pink-deep); transition: transform .1s, box-shadow .1s; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--pink-deep); }
+.btn.alt { background: #fff; color: var(--ink); box-shadow: 0 6px 0 #c9c9e0; border: 2px solid #e2e2f0; }
+.btn.alt:active { box-shadow: 0 2px 0 #c9c9e0; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.note { font-size: .85rem; color: var(--ink-soft); margin: 0; }
+.rating { display: flex; justify-content: center; gap: 6px; }
+.rating svg { width: 52px; height: 52px; }
+.rating path { fill: #e6e6f2; stroke: #cfcfe2; stroke-width: 1.2; stroke-linejoin: round; }
+.rating .on path { fill: var(--gold); stroke: #e0a100; }
+.rating .on { animation: starIn .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.rating .on:nth-child(2) { animation-delay: .15s; }
+.rating .on:nth-child(3) { animation-delay: .3s; }
+@keyframes starIn { from { transform: scale(0) rotate(-40deg); } }
+.score { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; margin: 0; }
+.learned { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.learned span { display: grid; justify-items: center; padding: 6px 12px; background: #eef4ff; border-radius: 14px; font-weight: 800; font-size: .85rem; }
+.learned b { font-family: var(--f-arab); font-size: 1.8rem; line-height: 1.3; }
+
+/* ---------- Game ---------- */
+#game { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; }
+.hud { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 6px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.icon-btn { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--card); display: grid; place-items: center; box-shadow: 0 4px 0 rgba(43, 42, 90, .18); flex: none; }
+.icon-btn svg { width: 26px; height: 26px; }
+.stats { display: flex; gap: 8px; background: var(--card); border-radius: 20px; padding: 6px 8px; box-shadow: 0 5px 0 rgba(43, 42, 90, .16); }
+.stat { display: grid; justify-items: center; padding: 2px 12px; line-height: 1.1; }
+.stat + .stat { border-left: 2px dashed #e2e2f0; }
+.stat b { font-family: var(--f-display); font-weight: 800; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.stat span { font-size: .72rem; font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+.hud-right { display: flex; gap: 8px; align-items: center; }
+.logo-hud { width: 52px; height: 52px; border-radius: 12px; flex: none; box-shadow: 0 4px 0 rgba(43, 42, 90, .18); }
+.board-wrap { flex: 1; min-height: 0; display: grid; place-items: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: 8px; padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+.board { display: grid; grid-template-columns: repeat(var(--cols, 4), var(--cw, 100px)); gap: var(--gap, 12px); }
+
+/* ---------- Cards ---------- */
+.card { width: var(--cw); height: calc(var(--cw) * 1.3); border: 0; padding: 0; background: none; perspective: 900px; }
+.card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); }
+.card.open .card-inner { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: calc(var(--cw) * .14); backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-items: center; overflow: hidden; }
+.back { background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .18) 0 18%, transparent 19%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .09) 0 10px, transparent 10px 20px),
+    var(--pink);
+  box-shadow: inset 0 0 0 calc(var(--cw) * .05) #fff, 0 6px 0 var(--pink-deep), 0 10px 18px rgba(43, 42, 90, .18); }
+.back::before, .back::after { content: ""; position: absolute; width: 34%; aspect-ratio: 1; left: 33%; top: calc(50% - var(--cw) * .17); border: calc(var(--cw) * .035) solid var(--gold); border-radius: 4px; }
+.back::after { rotate: 45deg; }
+.card:hover:not(.open) .card-inner { transform: translateY(-4px); }
+.front { transform: rotateY(180deg); background: var(--card); box-shadow: inset 0 0 0 3px #f1e7c8, 0 6px 0 rgba(43, 42, 90, .16), 0 10px 18px rgba(43, 42, 90, .14); align-content: center; gap: 2px; }
+.front.name { background: var(--name-card); box-shadow: inset 0 0 0 3px #cfe3fb, 0 6px 0 rgba(43, 42, 90, .16), 0 10px 18px rgba(43, 42, 90, .14); }
+.f-glyph { font-family: var(--f-arab); font-weight: 700; font-size: calc(var(--cw) * .52); line-height: 1.25; }
+.f-sub { font-weight: 800; font-size: calc(var(--cw) * .13); color: var(--ink-soft); }
+.f-name { font-family: var(--f-display); font-weight: 800; font-size: calc(var(--cw) * .26); line-height: 1; }
+.f-hint { font-size: calc(var(--cw) * .11); font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+.card.matched .front { box-shadow: inset 0 0 0 calc(var(--cw) * .045) var(--good), 0 6px 0 rgba(35, 148, 76, .35); }
+.card.matched { animation: matchHop .5s; }
+@keyframes matchHop { 40% { transform: translateY(-10px) scale(1.05); } }
+.card.miss .card-inner { animation: miss .45s; }
+@keyframes miss { 25% { translate: -6px 0; } 50% { translate: 6px 0; } 75% { translate: -3px 0; } }
+.spark { position: fixed; width: 12px; height: 12px; border-radius: 50%; pointer-events: none; z-index: 7; animation: spark .7s ease-out forwards; }
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+
+.toast { position: absolute; z-index: 6; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; max-width: calc(100% - 32px);
+  padding: 10px 20px; border-radius: 999px; font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; background: var(--card); box-shadow: 0 4px 0 rgba(43, 42, 90, .16);
+  opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; text-align: center; }
+.toast.show { opacity: 1; transform: none; }
+.toast.good { color: var(--good); }
+.toast.bad { color: var(--ink-soft); }
+
+.overlay { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(20, 26, 77, .35);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bubble { background: var(--card); border-radius: 30px; padding: 26px 30px; text-align: center; display: grid; gap: 12px; justify-items: center; width: min(420px, 100%); box-shadow: 0 10px 0 rgba(43, 42, 90, .15); }
+.bubble h2 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.1; }
+.bubble p { margin: 0; font-weight: 700; color: var(--ink-soft); }
+
+@media (max-width: 560px) {
+  .icon-btn, .logo-hud { width: 44px; height: 44px; }
+  .stat { padding: 2px 8px; }
+  .stat b { font-size: 1.25rem; }
+  .logo-top { width: 80px; height: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud { animation: none; }
+  .card-inner { transition: none; }
+  .card.matched, .card.miss .card-inner, .rating .on { animation: none; }
+}
+</style>
+
+<div id="app">
+  <div class="scene" aria-hidden="true">
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+    <svg class="mosque" viewBox="0 0 200 120"><g fill="currentColor">
+      <rect x="18" y="34" width="12" height="86"/><path d="M15 36 L24 10 L33 36Z"/>
+      <rect x="170" y="34" width="12" height="86"/><path d="M167 36 L176 10 L185 36Z"/>
+      <rect x="44" y="72" width="112" height="48"/><path d="M58 74 Q100 0 142 74Z"/>
+      <rect x="98.5" y="14" width="3" height="16"/><circle cx="100" cy="11" r="4"/>
+    </g></svg>
+    <div class="hills"></div>
+  </div>
+
+  <!-- Start -->
+  <section class="screen" id="startScreen">
+    <div class="panel">
+      <img class="logo-top" src="logo.png" alt="Logo PAUD KB TAUD SaQu Zidna Ilma">
+      <h1 class="title">Buka <em>Kartu</em><span class="ar" lang="ar" dir="rtl">افتح البطاقات</span></h1>
+      <p class="lead">Buka dua kartu. Kalau pasangannya cocok, kartu tetap terbuka. Temukan semua pasangannya!</p>
+
+      <fieldset>
+        <legend>Cara memasangkan</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="pair" id="pair-same" value="same" checked><span>Huruf Kembar<small>ب dengan ب</small></span></label>
+          <label class="chip"><input type="radio" name="pair" id="pair-name" value="name"><span>Huruf &amp; Nama<small>ب dengan Ba</small></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pilih huruf</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="group" id="g-g1" value="g1" checked><span>Alif – Kha<small class="ar">ا ب ت ث ج ح خ</small></span></label>
+          <label class="chip"><input type="radio" name="group" id="g-g2" value="g2"><span>Dal – Dhad<small class="ar">د ذ ر ز س ش ص ض</small></span></label>
+          <label class="chip"><input type="radio" name="group" id="g-g3" value="g3"><span>Tha – Qaf<small class="ar">ط ظ ع غ ف ق</small></span></label>
+          <label class="chip"><input type="radio" name="group" id="g-g4" value="g4"><span>Kaf – Ya<small class="ar">ك ل م ن و ه ء ي</small></span></label>
+          <label class="chip"><input type="radio" name="group" id="g-mirip" value="mirip"><span>Huruf Mirip<small class="ar">ب ت ث · ج ح خ</small></span></label>
+          <label class="chip"><input type="radio" name="group" id="g-all" value="all"><span>Acak Semua<small class="ar">٢٩ حرفًا</small></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Jumlah kartu</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="level" id="lv-4" value="4" checked><span>Mudah<small>8 kartu</small></span></label>
+          <label class="chip"><input type="radio" name="level" id="lv-6" value="6"><span>Sedang<small>12 kartu</small></span></label>
+          <label class="chip"><input type="radio" name="level" id="lv-8" value="8"><span>Sulit<small>16 kartu</small></span></label>
+        </div>
+      </fieldset>
+
+      <div><button class="btn" id="btnStart">Mulai Main</button></div>
+      <p class="note">Setiap kartu yang dibuka akan dibacakan hurufnya.</p>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section id="game" hidden>
+    <header class="hud">
+      <button class="icon-btn" id="btnPause" aria-label="Jeda permainan">
+        <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
+      </button>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><b id="pairsLbl">0/4</b><span>Pasangan</span></div>
+        <div class="stat"><b id="movesLbl">0</b><span>Langkah</span></div>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn" id="btnMute" aria-label="Matikan suara" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><g id="muteOn"><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></g><g id="muteOff" style="display:none"><path d="M16 9l6 6M22 9l-6 6"/></g></svg>
+        </button>
+        <img class="logo-hud" src="logo.png" alt="Logo PAUD KB TAUD SaQu Zidna Ilma">
+      </div>
+    </header>
+    <div class="board-wrap" id="boardWrap"><div class="board" id="board"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+  </section>
+
+  <!-- Pause -->
+  <div class="overlay" id="pauseOv" hidden>
+    <div class="bubble">
+      <h2>Istirahat dulu</h2>
+      <p>Permainan dijeda.</p>
+      <div class="row">
+        <button class="btn" id="btnResume">Lanjut</button>
+        <button class="btn alt" id="btnMenu">Ke Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End -->
+  <section class="screen" id="endScreen" hidden>
+    <div class="panel">
+      <img class="logo-top" src="logo.png" alt="Logo PAUD KB TAUD SaQu Zidna Ilma">
+      <h1 class="title">Masya Allah,<br><em>kamu hebat!</em></h1>
+      <div class="rating" id="rating" aria-label="Nilai bintang"></div>
+      <p class="score" id="endScore">Semua pasangan ketemu dalam 6 langkah.</p>
+      <div>
+        <p class="note" style="margin-bottom:8px">Huruf yang kamu temukan:</p>
+        <div class="learned" id="learned"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnAgain">Main Lagi</button>
+        <button class="btn alt" id="btnBack">Ganti Pilihan</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  // [huruf, nama, nama Arab, file rekaman di folder audio/]
+  const LETTERS = [
+    ['ا','Alif','ألف','alif'],['ب','Ba','باء','ba'],['ت','Ta','تاء','ta'],['ث','Tsa','ثاء','tsa'],['ج','Jim','جيم','jim'],['ح','Ḥa','حاء','hha'],['خ','Kha','خاء','kha'],
+    ['د','Dal','دال','dal'],['ذ','Dzal','ذال','dzal'],['ر','Ra','راء','ra'],['ز','Zai','زاي','zai'],['س','Sin','سين','sin'],['ش','Syin','شين','syin'],['ص','Shad','صاد','shad'],['ض','Dhad','ضاد','dhad'],
+    ['ط','Tha','طاء','tha'],['ظ','Zha','ظاء','zha'],['ع','‘Ain','عين','ain'],['غ','Ghain','غين','ghain'],['ف','Fa','فاء','fa'],['ق','Qaf','قاف','qaf'],
+    ['ك','Kaf','كاف','kaf'],['ل','Lam','لام','lam'],['م','Mim','ميم','mim'],['ن','Nun','نون','nun'],['و','Wau','واو','wau'],['ه','Ha','هاء','ha'],['ء','Hamzah','همزة','hamzah'],['ي','Ya','ياء','ya']
+  ].map(([g, n, a, f]) => ({ g, n, a, f }));
+  const BY = Object.fromEntries(LETTERS.map(l => [l.g, l]));
+  const ALL = LETTERS.map(l => l.g);
+  const FAMILIES = ['ب ت ث','ج ح خ','د ذ','ر ز','س ش','ص ض','ط ظ','ع غ','ف ق'].map(s => s.split(' '));
+  const GROUPS = { g1: 'ا ب ت ث ج ح خ', g2: 'د ذ ر ز س ش ص ض', g3: 'ط ظ ع غ ف ق', g4: 'ك ل م ن و ه ء ي' };
+  const PRAISE = ['Masya Allah!', 'Hebat!', 'Cocok!', 'Pintar!', 'Barakallah!'];
+  const STAR = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+
+  const S = { pair: 'same', group: 'g1', pairs: 4, letters: [], cards: [], open: [], matched: 0, moves: 0, busy: false, muted: false, paused: false, timers: [] };
+
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); S.timers.push(t); return t; };
+
+  /* ---------- sound ---------- */
+  let ac;
+  function actx() {
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(f, dur, type = 'sine', vol = .2, when = 0, slide) {
+    const a = actx(); if (!a || S.muted) return;
+    const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .03);
+  }
+  const sfx = {
+    flip: () => tone(520, .08, 'triangle', .12, 0, 760),
+    good: () => { tone(660, .15, 'sine', .16, .05); tone(880, .22, 'sine', .16, .15); },
+    miss: () => tone(300, .25, 'sine', .1, 0, 220),
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .3, 'triangle', .15, i * .12))
+  };
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+  if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  // Rekaman suara guru (audio/<nama>.mp3); suara bawaan perangkat hanya cadangan.
+  const clips = {}; let curClip = null;
+  function stopVoice() { if (curClip) { curClip.pause(); curClip = null; } try { speechSynthesis.cancel(); } catch (e) {} }
+  function say(L) {
+    if (S.muted) return;
+    stopVoice();
+    const a = clips[L.f] || (clips[L.f] = new Audio('audio/' + L.f + '.mp3'));
+    a.currentTime = 0; curClip = a;
+    const p = a.play();
+    if (p && p.catch) p.catch(() => { if (curClip === a) tts(L); });
+  }
+  function tts(L) {
+    if (S.muted || !('speechSynthesis' in window)) return;
+    try {
+      const ar = voices.find(v => /^ar/i.test(v.lang)), id = voices.find(v => /^id/i.test(v.lang));
+      const u = new SpeechSynthesisUtterance(ar ? L.a : L.n.replace('‘', ''));
+      if (ar) { u.voice = ar; u.lang = ar.lang; } else if (id) { u.voice = id; u.lang = id.lang; } else { u.lang = 'id-ID'; }
+      u.rate = .8; u.pitch = 1.1;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  /* ---------- helpers ---------- */
+  let toastT;
+  function toast(msg, kind) {
+    const t = $('toast'); t.textContent = msg; t.className = 'toast show ' + kind;
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+  function burst(el) {
+    if (reduce) return;
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('span'); s.className = 'spark';
+      const ang = (Math.PI * 2 * i) / 10, d = 45 + Math.random() * 30;
+      s.style.left = cx - 6 + 'px'; s.style.top = cy - 6 + 'px';
+      s.style.background = pick(['#ffc23d', '#ff6b8b', '#74c0fc', '#8ce99a', '#c0a6ff']);
+      s.style.setProperty('--dx', Math.cos(ang) * d + 'px'); s.style.setProperty('--dy', Math.sin(ang) * d + 'px');
+      document.body.appendChild(s); setTimeout(() => s.remove(), 750);
+    }
+  }
+  function chooseLetters(group, n) {
+    if (group === 'mirip') {
+      const out = [];
+      for (const fam of shuffle(FAMILIES)) { for (const g of fam) if (out.length < n) out.push(g); if (out.length >= n) break; }
+      return out;
+    }
+    if (group === 'all') return shuffle(ALL).slice(0, n);
+    const base = shuffle(GROUPS[group].split(' ')).slice(0, n);
+    if (base.length < n) base.push(...shuffle(ALL.filter(g => !base.includes(g))).slice(0, n - base.length));
+    return base;
+  }
+
+  /* ---------- layout: fit the grid to the free space ---------- */
+  function layout() {
+    const wrap = $('boardWrap'); if ($('game').hidden) return;
+    const cs = getComputedStyle(wrap);
+    const W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const n = S.cards.length, gap = Math.max(8, Math.min(16, W / 60));
+    let best = { cw: 0, cols: 4 };
+    for (let cols = 2; cols <= Math.min(8, n); cols++) {
+      const rows = Math.ceil(n / cols);
+      if (cols * rows - n >= cols) continue;
+      const cw = Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) / 1.3);
+      if (cw > best.cw + 1 || (Math.abs(cw - best.cw) <= 1 && n % cols === 0)) best = { cw, cols };
+    }
+    const board = $('board');
+    board.style.setProperty('--cols', best.cols);
+    board.style.setProperty('--cw', Math.floor(Math.min(best.cw, 170)) + 'px');
+    board.style.setProperty('--gap', gap + 'px');
+  }
+
+  /* ---------- game ---------- */
+  function readSettings() {
+    S.pair = document.querySelector('input[name=pair]:checked').value;
+    S.group = document.querySelector('input[name=group]:checked').value;
+    S.pairs = +document.querySelector('input[name=level]:checked').value;
+  }
+  function frontHTML(L, kind) {
+    if (kind === 'name') return `<div class="face front name"><span class="f-hint">Nama</span><span class="f-name">${L.n}</span></div>`;
+    return `<div class="face front"><span class="f-glyph" lang="ar">${L.g}</span>${S.pair === 'same' ? `<span class="f-sub">${L.n}</span>` : ''}</div>`;
+  }
+  function startGame() {
+    readSettings(); actx();
+    S.timers.forEach(clearTimeout); S.timers = [];
+    S.letters = chooseLetters(S.group, S.pairs).map(g => BY[g]);
+    const deck = [];
+    S.letters.forEach(L => { deck.push({ L, kind: 'glyph' }); deck.push({ L, kind: S.pair === 'name' ? 'name' : 'glyph' }); });
+    S.cards = shuffle(deck); S.open = []; S.matched = 0; S.moves = 0; S.busy = false; S.paused = false;
+    const board = $('board'); board.innerHTML = '';
+    S.cards.forEach((c, i) => {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'card'; el.id = 'card-' + i;
+      el.setAttribute('aria-label', 'Kartu tertutup');
+      el.innerHTML = `<div class="card-inner"><div class="face back"></div>${frontHTML(c.L, c.kind)}</div>`;
+      el.addEventListener('click', () => flip(c));
+      c.el = el; board.appendChild(el);
+    });
+    updateStats();
+    $('startScreen').hidden = true; $('endScreen').hidden = true; $('pauseOv').hidden = true; $('game').hidden = false;
+    layout();
+  }
+  function updateStats() {
+    $('pairsLbl').textContent = `${S.matched}/${S.pairs}`;
+    $('movesLbl').textContent = S.moves;
+  }
+  function setOpen(c, open) {
+    c.open = open; c.el.classList.toggle('open', open);
+    c.el.setAttribute('aria-label', open ? (c.kind === 'name' ? 'Kartu nama ' : 'Kartu huruf ') + c.L.n : 'Kartu tertutup');
+  }
+  function flip(c) {
+    if (S.busy || S.paused || c.open || c.matched) return;
+    setOpen(c, true); sfx.flip(); say(c.L);
+    S.open.push(c);
+    if (S.open.length < 2) return;
+    S.moves++; updateStats();
+    const [a, b] = S.open;
+    if (a.L.g === b.L.g) {
+      S.open = [];
+      later(() => {
+        [a, b].forEach(x => { x.matched = true; x.el.classList.add('matched'); burst(x.el); });
+        sfx.good(); S.matched++; updateStats();
+        toast(`${pick(PRAISE)} Ini huruf ${a.L.n}.`, 'good');
+        if (S.matched === S.pairs) later(win, 1100);
+      }, 350);
+    } else {
+      S.busy = true;
+      later(() => { sfx.miss(); [a, b].forEach(x => { x.el.classList.remove('miss'); void x.el.offsetWidth; x.el.classList.add('miss'); }); toast('Belum cocok, coba ingat-ingat lagi ya!', 'bad'); }, 500);
+      later(() => { setOpen(a, false); setOpen(b, false); S.open = []; S.busy = false; }, 1300);
+    }
+  }
+  function win() {
+    sfx.win();
+    const p = S.pairs, m = S.moves;
+    const stars = m <= Math.ceil(p * 1.5) ? 3 : m <= p * 2.2 ? 2 : 1;
+    $('rating').innerHTML = [1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= stars ? 'on' : ''}"><path d="${STAR}"/></svg>`).join('');
+    $('rating').setAttribute('aria-label', `${stars} dari 3 bintang`);
+    $('endScore').textContent = `Semua ${p} pasangan ketemu dalam ${m} langkah.`;
+    $('learned').innerHTML = S.letters.map(L => `<span><b lang="ar">${L.g}</b>${L.n}</span>`).join('');
+    $('game').hidden = true; $('endScreen').hidden = false;
+  }
+  function toMenu() {
+    S.timers.forEach(clearTimeout); S.timers = [];
+    stopVoice();
+    $('game').hidden = true; $('pauseOv').hidden = true; $('endScreen').hidden = true; $('startScreen').hidden = false;
+  }
+
+  /* ---------- wiring ---------- */
+  $('btnStart').addEventListener('click', startGame);
+  $('btnAgain').addEventListener('click', startGame);
+  $('btnBack').addEventListener('click', toMenu);
+  $('btnMenu').addEventListener('click', toMenu);
+  $('btnPause').addEventListener('click', () => { S.paused = true; $('pauseOv').hidden = false; });
+  $('btnResume').addEventListener('click', () => { S.paused = false; $('pauseOv').hidden = true; });
+  $('btnMute').addEventListener('click', () => {
+    S.muted = !S.muted;
+    $('btnMute').setAttribute('aria-pressed', S.muted);
+    $('btnMute').setAttribute('aria-label', S.muted ? 'Nyalakan suara' : 'Matikan suara');
+    $('muteOn').style.display = S.muted ? 'none' : ''; $('muteOff').style.display = S.muted ? '' : 'none';
+    if (S.muted) stopVoice();
+  });
+  addEventListener('resize', layout);
+})();
+</script>
